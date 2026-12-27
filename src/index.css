@@ -1,0 +1,33 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=MuseoModerno:wght@400;700;900&family=Noto+Sans+SC:wght@400;500;700;900&family=Open+Sans:wght@400;600&family=Red+Rose:wght@400..700&family=ZCOOL+QingKe+HuangYou&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Open Sans", "Noto Sans SC", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "MuseoModerno", "ZCOOL QingKe HuangYou", "Noto Sans SC", ui-sans-serif, system-ui, sans-serif;
+  --font-rose: "Red Rose", "ZCOOL QingKe HuangYou", "Noto Sans SC", ui-sans-serif, sans-serif;
+  --font-mono-ibm: "IBM Plex Mono", "Noto Sans SC", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+@layer base {
+  html,
+  body {
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  select,
+  a {
+    touch-action: manipulation;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "appId": "com.bytebeats.arcade",
+  "appName": "字节节拍",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
