@@ -30,4 +30,42 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+
+  .arcade-range {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .arcade-range::-webkit-slider-runnable-track {
+    height: 4px;
+    background: rgba(0, 0, 0, 0.22);
+    border-radius: 9999px;
+  }
+
+  .arcade-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    background: #000000;
+    margin-top: -5px;
+    border: 2px solid #ffffff;
+  }
+
+  .arcade-range::-moz-range-track {
+    height: 4px;
+    background: rgba(0, 0, 0, 0.22);
+    border-radius: 9999px;
+  }
+
+  .arcade-range::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    background: #000000;
+    border: 2px solid #ffffff;
+  }
 }
