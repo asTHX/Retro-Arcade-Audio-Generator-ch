@@ -120,3 +120,70 @@ export function removeStoredKit(
   };
   return saveLibrary(next);
 }
+
+function isValidStoredKit(candidate: unknown): candidate is KitConfig {
+  if (!candidate || typeof candidate !== 'object') return false;
+  const k = candidate as any;
+  if (typeof k.key !== 'string' || typeof k.tempo !== 'number') return false;
+  if (!Array.isArray(k.pads) || k.pads.length === 0 || k.pads.length > 8) return false;
+  return k.pads.every(
+    (p: any) =>
+      p &&
+      typeof p === 'object' &&
+      typeof p.name === 'string' &&
+      typeof p.type === 'string' &&
+      Array.isArray(p.sequence)
+  );
+}
+
+export function serializeLibraryBackup(library: KitLibrary): string {
+  return JSON.stringify(
+    {
+      app: 'byte-beats',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      favorites: library.favorites,
+      history: library.history,
+    },
+    null,
+    2
+  );
+}
+
+export function importLibraryBackup(
+  current: KitLibrary,
+  rawJson: string
+): { library: KitLibrary; addedFavorites: number; addedHistory: number } {
+  const parsed = JSON.parse(rawJson);
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('备份文件格式无效');
+  }
+
+  const incomingFavs = Array.isArray(parsed.favorites)
+    ? parsed.favorites.filter(isValidStoredKit).map(ensureKitMetadata)
+    : [];
+  const incomingHist = Array.isArray(parsed.history)
+    ? parsed.history.filter(isValidStoredKit).map(ensureKitMetadata)
+    : [];
+
+  if (incomingFavs.length === 0 && incomingHist.length === 0) {
+    throw new Error('备份文件中未找到有效的音色套件');
+  }
+
+  const existingFavIds = new Set(current.favorites.map(k => k.id));
+  const newFavs = incomingFavs.filter(k => !existingFavIds.has(k.id));
+
+  const existingHistIds = new Set(current.history.map(k => k.id));
+  const newHist = incomingHist.filter(k => !existingHistIds.has(k.id));
+
+  const merged: KitLibrary = {
+    favorites: [...newFavs, ...current.favorites].slice(0, MAX_FAVORITES),
+    history: [...newHist, ...current.history].slice(0, MAX_HISTORY),
+  };
+
+  return {
+    library: saveLibrary(merged),
+    addedFavorites: newFavs.length,
+    addedHistory: newHist.length,
+  };
+}

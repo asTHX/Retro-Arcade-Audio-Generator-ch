@@ -305,21 +305,31 @@ function generateChordSequence(scale: ScaleDef, variant: number, density: number
     [0, 4, 5, 3],
   ]);
 
+  const buildTriad = (rootDegree: number, baseOctave: number) => {
+    const n1 = scaleDegreeToNote(scale, rootDegree, baseOctave);
+    const n2 = scaleDegreeToNote(scale, rootDegree + 2, baseOctave);
+    const n3 = scaleDegreeToNote(scale, rootDegree + 4, baseOctave);
+    return `${n1} ${n2} ${n3}`;
+  };
+
   if (variant === 0) {
-    // Rhythmic chord stabs on strong beats
+    // Rhythmic polyphonic chord stabs on strong beats
     const stabSteps = density > 0.65 ? [0, 3, 6, 8, 12, 14] : [0, 4, 8, 12];
     stabSteps.forEach(step => {
       const root = roots[Math.floor(step / 4)];
-      const tone = pick([0, 2, 4]);
-      seq[step] = scaleDegreeToNote(scale, root + tone, 3);
+      seq[step] = buildTriad(root, 3);
     });
   } else {
-    // Broken shimmer chord pulses
+    // Shimmering broken chords + occasional high triad sparkle
     for (let step = 0; step < 16; step += 2) {
       if (Math.random() < Math.max(0.55, density * 0.85)) {
         const root = roots[Math.floor(step / 4)];
-        const arpOffset = [0, 2, 4, 2][(step / 2) % 4];
-        seq[step] = scaleDegreeToNote(scale, root + arpOffset, 4);
+        if (step % 4 === 0) {
+          seq[step] = buildTriad(root, 4);
+        } else {
+          const arpOffset = [0, 2, 4, 2][(step / 2) % 4];
+          seq[step] = scaleDegreeToNote(scale, root + arpOffset, 4);
+        }
       }
     }
   }

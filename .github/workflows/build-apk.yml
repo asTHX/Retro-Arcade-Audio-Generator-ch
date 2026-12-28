@@ -117,22 +117,25 @@ jobs:
           VITE_API_BASE_URL: ${{ inputs.api_base_url || vars.API_BASE_URL || secrets.API_BASE_URL || '' }}
         run: npx vite build
 
-      - name: 初始化 Capacitor Android 工程并适配手机权限与版本号
+      - name: 初始化 Capacitor Android 工程并注入自定义图标、权限与版本号
         env:
           VERSION_NAME: ${{ steps.meta.outputs.version_name }}
           VERSION_CODE: ${{ steps.meta.outputs.version_code }}
         run: |
-          npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npm install --no-save @capacitor/cli@7 @capacitor/android@7 @capacitor/assets
           if [ ! -d "android" ]; then
             npx cap add android
           fi
           npx cap sync android
 
-          # 1. Inject dynamic versionCode & versionName so Android recognizes new releases
+          # 1. Generate all Android launcher & adaptive mipmap icons from assets/
+          npx capacitor-assets generate --android --iconBackgroundColor '#141618' --iconBackgroundColorDark '#141618'
+
+          # 2. Inject dynamic versionCode & versionName so Android recognizes new releases
           sed -i "s/versionCode [0-9]\+/versionCode ${VERSION_CODE}/" android/app/build.gradle
           sed -i "s/versionName \"[^\"]*\"/versionName \"${VERSION_NAME}\"/" android/app/build.gradle
 
-          # 2. Add VIBRATE permission for mobile haptic feedback & cleartext traffic support
+          # 3. Add VIBRATE permission for mobile haptic feedback & cleartext traffic support
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           if ! grep -q "android.permission.VIBRATE" "$MANIFEST"; then
             sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.VIBRATE" />|' "$MANIFEST"

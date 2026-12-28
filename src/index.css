@@ -68,4 +68,17 @@
     background: #000000;
     border: 2px solid #ffffff;
   }
+
+  @media (pointer: coarse) {
+    .arcade-range::-webkit-slider-thumb {
+      width: 18px;
+      height: 18px;
+      margin-top: -7px;
+    }
+
+    .arcade-range::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+    }
+  }
 }

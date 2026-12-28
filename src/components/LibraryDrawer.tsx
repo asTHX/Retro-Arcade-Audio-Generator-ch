@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { KitConfig } from '../audioEngine';
-import { KitLibrary } from '../kitStorage';
-import { X, Star, Trash2, Pencil, Check, Play } from 'lucide-react';
+import { KitLibrary, serializeLibraryBackup } from '../kitStorage';
+import { exportLibraryJsonBackup } from '../exportAudio';
+import { X, Star, Trash2, Pencil, Check, Play, Download, Upload } from 'lucide-react';
 
 interface LibraryDrawerProps {
   open: boolean;
@@ -14,6 +15,7 @@ interface LibraryDrawerProps {
   onToggleFavorite: (kit: KitConfig) => void;
   onRenameKit: (kitId: string, newTitle: string) => void;
   onDeleteKit: (kitId: string, listType: 'favorites' | 'history') => void;
+  onImportBackup: (jsonText: string) => { addedFavorites: number; addedHistory: number };
 }
 
 function formatTimeLabel(timestamp?: number): string {
@@ -37,15 +39,19 @@ export const LibraryDrawer: React.FC<LibraryDrawerProps> = ({
   onToggleFavorite,
   onRenameKit,
   onDeleteKit,
+  onImportBackup,
 }) => {
   const [activeTab, setActiveTab] = useState<'favorites' | 'history'>('favorites');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftTitle, setDraftTitle] = useState('');
+  const [backupNotice, setBackupNotice] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!open) return null;
 
   const list = activeTab === 'favorites' ? library.favorites : library.history;
   const favoriteIds = new Set(library.favorites.map(k => k.id));
+  const totalCount = library.favorites.length + library.history.length;
 
   const startRename = (kit: KitConfig) => {
     if (!kit.id) return;
@@ -60,6 +66,29 @@ export const LibraryDrawer: React.FC<LibraryDrawerProps> = ({
     setEditingId(null);
   };
 
+  const handleExportBackup = async () => {
+    if (totalCount === 0) {
+      setBackupNotice('当前套件库为空，暂无可备份的内容。');
+      return;
+    }
+    const json = serializeLibraryBackup(library);
+    const res = await exportLibraryJsonBackup(json);
+    setBackupNotice(res.message);
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const { addedFavorites, addedHistory } = onImportBackup(text);
+      setBackupNotice(`导入完成：新增 ${addedFavorites} 个收藏、${addedHistory} 条历史。`);
+    } catch (err: any) {
+      setBackupNotice(err?.message || '导入失败：请确认选择的是有效的 JSON 备份文件。');
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end md:items-stretch md:justify-end bg-black/45 backdrop-blur-[2px]"
@@ -69,7 +98,7 @@ export const LibraryDrawer: React.FC<LibraryDrawerProps> = ({
       aria-label="套件收藏与历史"
     >
       <div
-        className="w-full md:w-[420px] max-h-[82dvh] md:max-h-full bg-white text-black rounded-t-3xl md:rounded-none md:border-l-2 border-black flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]"
+        className="w-full md:w-[420px] max-h-[84dvh] md:max-h-full bg-white text-black rounded-t-3xl md:rounded-none md:border-l-2 border-black flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile drag handle */}
@@ -123,7 +152,7 @@ export const LibraryDrawer: React.FC<LibraryDrawerProps> = ({
         {/* Kit List */}
         <div className="flex-1 overflow-y-auto px-5 py-3 space-y-2.5">
           {list.length === 0 ? (
-            <div className="py-14 text-center space-y-2">
+            <div className="py-12 text-center space-y-2">
               <p className="font-rose text-xl text-black/70 tracking-wider">
                 {activeTab === 'favorites' ? '还没有收藏的音色套件' : '暂无历史生成记录'}
               </p>
@@ -149,7 +178,7 @@ export const LibraryDrawer: React.FC<LibraryDrawerProps> = ({
                       : 'bg-[#eeeee7] border-transparent hover:border-black/30'
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 sm:gap-2">
                     <div className="min-w-0 flex-1">
                       {isEditing ? (
                         <div className="flex items-center gap-1.5">
@@ -163,15 +192,15 @@ export const LibraryDrawer: React.FC<LibraryDrawerProps> = ({
                             }}
                             maxLength={24}
                             autoFocus
-                            className="w-full px-2 py-1 text-sm bg-white border border-black outline-none"
+                            className="w-full px-2.5 py-1.5 text-base sm:text-sm bg-white border border-black outline-none"
                           />
                           <button
                             type="button"
                             onClick={commitRename}
                             aria-label="确认重命名"
-                            className="w-8 h-8 shrink-0 flex items-center justify-center bg-black text-white cursor-pointer"
+                            className="w-9 h-9 sm:w-8 sm:h-8 shrink-0 flex items-center justify-center bg-black text-white cursor-pointer"
                           >
-                            <Check size={14} />
+                            <Check size={15} />
                           </button>
                         </div>
                       ) : (
@@ -217,7 +246,7 @@ export const LibraryDrawer: React.FC<LibraryDrawerProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex items-center justify-end gap-1.5 sm:gap-1 shrink-0 pt-1 sm:pt-0 border-t border-black/10 sm:border-t-0">
                       <button
                         type="button"
                         onClick={() => {
@@ -268,6 +297,38 @@ export const LibraryDrawer: React.FC<LibraryDrawerProps> = ({
               );
             })
           )}
+        </div>
+
+        {/* Backup & Restore Footer (Protects local kits across APK reinstalls) */}
+        <div className="px-5 py-3 border-t border-black/10 bg-[#f8f8f5] space-y-2">
+          {backupNotice && (
+            <p className="text-xs font-bold text-black/80 break-all">{backupNotice}</p>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={handleExportBackup}
+              className="h-10 rounded-full border border-black bg-white hover:bg-[#eeeee7] text-xs font-bold tracking-wider flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Download size={14} />
+              <span>导出 JSON 备份</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="h-10 rounded-full bg-black text-white hover:bg-gray-800 text-xs font-bold tracking-wider flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Upload size={14} />
+              <span>导入恢复备份</span>
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              onChange={handleImportFile}
+              className="hidden"
+            />
+          </div>
         </div>
       </div>
     </div>
